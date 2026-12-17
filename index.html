@@ -264,7 +264,6 @@
   </div>
 
   <script>
-    // 請將下方網址替換成你的 Google Apps Script 網頁應用程式網址
     const GAS_URL = 'https://script.google.com/macros/s/AKfycby9jQTtztCL2sx4bX9Ecc0fueEzN80GbXmbWl2OYaOCrh8kDfh1im5uVgoRYU4zLS5NMQ/exec';
 
     let rosterGroups = {};
@@ -298,7 +297,6 @@
 
         rosterGroups = data.groups || {};
 
-        // 填入組別
         groupSelect.innerHTML = '<option value="">-- 請選擇組別 --</option>';
         Object.keys(rosterGroups).forEach(g => {
           const opt = document.createElement('option');
@@ -308,7 +306,6 @@
         });
         groupSelect.disabled = false;
 
-        // 填入期別
         periodSelect.innerHTML = '';
         (data.periods || []).forEach(p => {
           const opt = document.createElement('option');
@@ -321,11 +318,10 @@
         submitBtn.disabled = false;
         statusBox.style.display = 'none';
       } catch (err) {
-        showStatus('名單載入失敗，請確認 GAS_URL 是否正確：' + err.message, 'error');
+        showStatus('名單載入失敗，請確認 GAS_URL 與部署權限：' + err.message, 'error');
       }
     }
 
-    // 選擇組別後更新姓名選單
     groupSelect.addEventListener('change', () => {
       const selectedGroup = groupSelect.value;
       historyCard.style.display = 'none';
@@ -341,18 +337,16 @@
       rosterGroups[selectedGroup].forEach(member => {
         const opt = document.createElement('option');
         opt.value = member.name;
-        opt.textContent = `${member.name} (${member.role})`;
+        opt.textContent = `${member.name} · ${member.role}`;
         nameSelect.appendChild(opt);
       });
       nameSelect.disabled = false;
     });
 
-    // 選擇姓名後自動查詢該員既有回報紀錄
     nameSelect.addEventListener('change', () => {
       loadHistory();
     });
 
-    // 切換期別時，若該期別已有紀錄則自動帶入方便修改
     periodSelect.addEventListener('change', () => {
       fillExistingPeriod();
     });
@@ -412,7 +406,6 @@
       historyCard.style.display = 'block';
     }
 
-    // 送出表單
     document.getElementById('reportForm').addEventListener('submit', async (e) => {
       e.preventDefault();
 
@@ -429,7 +422,6 @@
       showStatus('資料傳送中...', 'loading');
 
       try {
-        // 使用 text/plain 避免 Netlify 跨網域預檢 (CORS OPTIONS) 被 Apps Script 擋下
         const res = await fetch(GAS_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
