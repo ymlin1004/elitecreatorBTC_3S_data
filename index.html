@@ -1,538 +1,298 @@
+
+Gemini
+新對話
+媒體庫
+已排定
+學生
+
+顯示更多
+新增筆記本
+創造生命的奇蹟_孟華姐
+LRC_特賓 葛少均創辦人鑽石
+20261214_成冠翡翠3+3
+所有筆記本
+生成分組名單
+名單資料庫分析
+客製化即時互動網頁系統規劃
+Q版貼圖生成
+換人合成照片
+空污影片培訓排程
+安麗獎金報稅評估
+健康管理 AI 推送工具解析
+Whisper 模型差異比較
+爛梨效應解析
+社群貼文靈感
+破解店面空氣盲點
+突破恐懼對焦分析
+表揚大會溝通策略
+益生菌與失智症關聯
+空氣清淨機優惠報價呈現策略
+安麗紙箱改造指南
+肝腫瘤與血管瘤差異解析
+群英專屬課程文案
+Gmail 每週重要郵件整理
+和 Gemini 的對話
+根據這個生成一個excel檔案給我
+
+您的 Excel 檔案已準備好。
+
+「XLSX」圖示
+2026_12_27_BTC-1_群英總部分組名單
+ XLSX 
+已根據您提供的圖片內容完整還原表格結構、文字與配色（包含標題列綠底、組別與助教／學員黃底、教授／副教授粉橘底、線上藍底與回放粉底，並保留原圖中的藍色與紅色字體標記）。   
+image_8891e2.jpg
+
+如需進一步調整姓名、補上「共 人」的統計公式，或加上圖片最下方被截斷的資料，請直接告訴我！
+
+格式顏色一模一樣 google試算表
+
+已為您建立格式與顏色完全相同的 Google 試算表：
+
+2026/12/27整天BTC-1 群英總部分組名單
+
+
+已套用的格式與配色：
+
+工作表名稱：分組名單
+
+字型與對齊：統一為微軟正黑體，水平／垂直置中對齊，並加上黑色細框線。
+
+底色與合併儲存格：綠底合併標題列（A1:I1）、黃底組別與助教／學員區、粉橘底教授／副教授區、淡藍底「線上」欄（H2:H4 合併）及淡粉底「回放」欄（I2:I4 合併）。
+
+字體顏色標記：保留藍色字體（美鑽、佳娟、益民）與紅色字體（何俊德、鄭明彠）。
+
+如需加上自動統計人數的公式或調整欄寬列高，隨時告訴我！
+
+根據分組名單的sheet
+
+我要生成一個可以回報業績與推薦人數的系統
+
+首先先選自己的組別，然後選擇自己的名字，接著就可以輸入期間的業績與推薦人數
+
+
+
+期間是
+
+12/27~1/10
+
+1/11~1/24
+
+1/25~2/7
+
+每2週，以此類推 直到最後一次3/20
+
+
+
+一樣appscript + github+netlify
+
+以下為你規劃並實作完整的 BTC-1 群英總部 業績與推薦人數回報系統（採用 Google Apps Script 後端 + GitHub / Netlify 前端 架構，並直接連動剛剛建立的 Google 試算表「分組名單」）。
+
+一、 期別規劃（2026/12/27 ～ 2027/3/20）
+依每兩週一次的規律，共分為 6 個回報期間：
+
+12/27~1/10（15天，首期）
+
+1/11~1/24（14天）
+
+1/25~2/7（14天）
+
+2/8~2/21（14天）
+
+2/22~3/7（14天）
+
+3/8~3/20（13天，最後一期）
+
+二、 後端：Google Apps Script (Code.gs)
+請打開剛建立的 Google 試算表 2026/12/27整天BTC-1 群英總部分組名單，點選上方選單 「擴充功能」→「Apps Script」，將預設程式碼全部清空，貼上以下 Code.gs：
+
+JavaScript
+// ===== 設定區 =====
+const ROSTER_SHEET_NAME = '分組名單';
+const REPORT_SHEET_NAME = '回報紀錄';
+
+const PERIODS = [
+  '12/27~1/10',
+  '1/11~1/24',
+  '1/25~2/7',
+  '2/8~2/21',
+  '2/22~3/7',
+  '3/8~3/20'
+];
+
+// ===== 工具函數：建立 JSON 回應 =====
+function createJsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// ===== 確保「回報紀錄」工作表存在 =====
+function getOrCreateReportSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(REPORT_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(REPORT_SHEET_NAME);
+    const headers = [
+      '更新時間', '組別', '姓名', '期別', '期間業績', '推薦人數', '備註'
+    ];
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.getRange(1, 1, 1, headers.length)
+      .setFontWeight('bold')
+      .setBackground('#92D050')
+      .setHorizontalAlignment('center');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+// ===== 讀取「分組名單」工作表 =====
+function getRosterData() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(ROSTER_SHEET_NAME);
+  if (!sheet) {
+    throw new Error('找不到工作表：' + ROSTER_SHEET_NAME);
+  }
+
+  // B2:F2 為組別 1~5；B6:F11 為助教與學員名單
+  const groupHeaders = sheet.getRange('B2:F2').getValues()[0];
+  const memberValues = sheet.getRange('B6:F11').getValues();
+  const roleLabels = sheet.getRange('A6:A11').getValues().map(r => String(r[0]).trim());
+
+  const groups = {};
+  for (let col = 0; col < groupHeaders.length; col++) {
+    const groupName = '第' + String(groupHeaders[col]).trim() + '組';
+    const members = [];
+    for (let row = 0; row < memberValues.length; row++) {
+      const name = String(memberValues[row][col] || '').trim();
+      if (name) {
+        members.push({
+          name: name,
+          role: roleLabels[row] || '學員'
+        });
+      }
+    }
+    groups[groupName] = members;
+  }
+  return groups;
+}
+
+// ===== 處理 GET 請求（讀取名單與期別） =====
+function doGet(e) {
+  try {
+    const groups = getRosterData();
+    const sheet = getOrCreateReportSheet();
+    const lastRow = sheet.getLastRow();
+
+    // 讀取該成員既有回報紀錄（選用：供前端查詢已填寫資料）
+    const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'init';
+    if (action === 'history') {
+      const group = e.parameter.group || '';
+      const name = e.parameter.name || '';
+      const records = [];
+      if (lastRow > 1) {
+        const data = sheet.getRange(2, 1, lastRow - 1, 7).getValues();
+        for (let i = 0; i < data.length; i++) {
+          if (String(data[i][1]) === group && String(data[i][2]) === name) {
+            records.push({
+              timestamp: data[i][0] instanceof Date
+                ? Utilities.formatDate(data[i][0], 'Asia/Taipei', 'yyyy/MM/dd HH:mm')
+                : String(data[i][0]),
+              period: String(data[i][3]),
+              sales: Number(data[i][4]) || 0,
+              recruits: Number(data[i][5]) || 0,
+              note: String(data[i][6] || '')
+            });
+          }
+        }
+      }
+      return createJsonResponse({ status: 'ok', records: records });
+    }
+
+    return createJsonResponse({
+      status: 'ok',
+      periods: PERIODS,
+      groups: groups
+    });
+  } catch (err) {
+    return createJsonResponse({ status: 'error', message: err.toString() });
+  }
+}
+
+// ===== 處理 POST 請求（新增或更新回報資料） =====
+function doPost(e) {
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    const group = String(payload.group || '').trim();
+    const name = String(payload.name || '').trim();
+    const period = String(payload.period || '').trim();
+    const sales = Number(payload.sales);
+    const recruits = Number(payload.recruits);
+    const note = String(payload.note || '').trim();
+
+    if (!group || !name || !period) {
+      return createJsonResponse({ status: 'error', message: '組別、姓名與期別為必填欄位。' });
+    }
+    if (isNaN(sales) || sales < 0 || isNaN(recruits) || recruits < 0) {
+      return createJsonResponse({ status: 'error', message: '業績與推薦人數請輸入大於或等於 0 的數字。' });
+    }
+
+    const sheet = getOrCreateReportSheet();
+    const now = new Date();
+    const lastRow = sheet.getLastRow();
+
+    // 檢查同一位「組別 + 姓名 + 期別」是否已回報過；有則覆蓋更新，無則新增
+    let foundRow = -1;
+    if (lastRow > 1) {
+      const data = sheet.getRange(2, 1, lastRow - 1, 4).getValues();
+      for (let i = 0; i < data.length; i++) {
+        if (
+          String(data[i][1]).trim() === group &&
+          String(data[i][2]).trim() === name &&
+          String(data[i][3]).trim() === period
+        ) {
+          foundRow = i + 2;
+          break;
+        }
+      }
+    }
+
+    const rowValues = [now, group, name, period, sales, recruits, note];
+    let actionType = 'added';
+
+    if (foundRow > 0) {
+      sheet.getRange(foundRow, 1, 1, 7).setValues([rowValues]);
+      actionType = 'updated';
+    } else {
+      sheet.appendRow(rowValues);
+    }
+
+    return createJsonResponse({
+      status: 'ok',
+      action: actionType,
+      message: actionType === 'updated'
+        ? `已更新「${name}」在 ${period} 的回報資料！`
+        : `已成功新增「${name}」在 ${period} 的回報資料！`
+    });
+  } catch (err) {
+    return createJsonResponse({ status: 'error', message: err.toString() });
+  }
+}
+部署 Apps Script 步驟：
+點選右上角 「部署」→「新增部署作業」。
+
+齒輪圖示選擇 「網頁應用程式」。
+
+執行身分：我（你的 Google 帳號）。
+
+誰可以存取：所有人（務必選「所有人」，Netlify 前端才能免登入呼叫）。
+
+點選「部署」並完成授權，複製取得的 網頁應用程式網址（[https://script.google.com/macros/s/....../exec](https://script.google.com/macros/s/....../exec)）。
+
+三、 前端：index.html（放上 GitHub → Netlify 自動部署）
+在你的 GitHub 專案中建立 index.html，貼上以下程式碼，並把 GAS_URL 換成你剛複製的 Apps Script 網址即可：
+
+HTML
 <!DOCTYPE html>
-<html lang="zh-Hant">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BTC-1 群英總部｜業績與推薦人數回報</title>
-  <style>
-    :root {
-      --primary: #2e7d32;
-      --primary-light: #92d050;
-      --primary-dark: #1b5e20;
-      --bg: #f4f7f5;
-      --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --danger: #dc2626;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 16px;
-      min-height: 100vh;
-    }
-
-    .container {
-      max-width: 480px;
-      margin: 0 auto;
-    }
-
-    .header {
-      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
-      color: #fff;
-      padding: 20px;
-      border-radius: 16px 16px 0 0;
-      text-align: center;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    }
-
-    .header h1 {
-      font-size: 1.25rem;
-      margin-bottom: 4px;
-    }
-
-    .header p {
-      font-size: 0.875rem;
-      opacity: 0.9;
-    }
-
-    .card {
-      background: var(--card);
-      padding: 24px 20px;
-      border-radius: 0 0 16px 16px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
-      margin-bottom: 16px;
-    }
-
-    .form-group {
-      margin-bottom: 18px;
-    }
-
-    label {
-      display: block;
-      font-size: 0.9rem;
-      font-weight: 700;
-      margin-bottom: 6px;
-      color: var(--text);
-    }
-
-    select, input, textarea {
-      width: 100%;
-      padding: 12px 14px;
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      font-size: 1rem;
-      font-family: inherit;
-      background: #fff;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-
-    select:focus, input:focus, textarea:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.15);
-    }
-
-    select:disabled, input:disabled {
-      background: #f3f4f6;
-      color: #9ca3af;
-      cursor: not-allowed;
-    }
-
-    .row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .btn {
-      width: 100%;
-      padding: 14px;
-      border: none;
-      border-radius: 10px;
-      font-size: 1.05rem;
-      font-weight: 700;
-      cursor: pointer;
-      background: var(--primary);
-      color: #fff;
-      transition: background 0.2s, transform 0.1s;
-    }
-
-    .btn:hover:not(:disabled) {
-      background: var(--primary-dark);
-    }
-
-    .btn:active:not(:disabled) {
-      transform: scale(0.99);
-    }
-
-    .btn:disabled {
-      background: #9ca3af;
-      cursor: not-allowed;
-    }
-
-    .status {
-      margin-top: 14px;
-      padding: 12px;
-      border-radius: 10px;
-      font-size: 0.92rem;
-      text-align: center;
-      display: none;
-    }
-
-    .status.success {
-      display: block;
-      background: #ecfdf5;
-      color: #065f46;
-      border: 1px solid #a7f3d0;
-    }
-
-    .status.error {
-      display: block;
-      background: #fef2f2;
-      color: var(--danger);
-      border: 1px solid #fecaca;
-    }
-
-    .status.loading {
-      display: block;
-      background: #eff6ff;
-      color: #1e40af;
-      border: 1px solid #bfdbfe;
-    }
-
-    .history-card {
-      background: var(--card);
-      padding: 18px 20px;
-      border-radius: 16px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
-      display: none;
-    }
-
-    .history-card h2 {
-      font-size: 1rem;
-      margin-bottom: 10px;
-      color: var(--primary-dark);
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-    }
-
-    th, td {
-      padding: 8px 6px;
-      text-align: center;
-      border-bottom: 1px solid var(--border);
-    }
-
-    th {
-      background: #f0fdf4;
-      font-weight: 700;
-    }
-
-    .hint {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 4px;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      <h1>BTC-1 群英總部回報系統</h1>
-      <p>期間業績與推薦人數（2026/12/27 ～ 2027/3/20）</p>
-    </div>
-
-    <div class="card">
-      <form id="reportForm">
-        <div class="form-group">
-          <label for="groupSelect">1. 選擇組別</label>
-          <select id="groupSelect" required disabled>
-            <option value="">載入名單中...</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="nameSelect">2. 選擇姓名</label>
-          <select id="nameSelect" required disabled>
-            <option value="">請先選擇組別</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="periodSelect">3. 回報期間</label>
-          <select id="periodSelect" required disabled>
-            <option value="">載入期別中...</option>
-          </select>
-        </div>
-
-        <div class="row-2">
-          <div class="form-group">
-            <label for="salesInput">4. 期間業績</label>
-            <input type="number" id="salesInput" min="0" step="1" placeholder="例如 30000" required />
-          </div>
-          <div class="form-group">
-            <label for="recruitsInput">5. 推薦人數</label>
-            <input type="number" id="recruitsInput" min="0" step="1" placeholder="例如 2" required />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="noteInput">備註（選填）</label>
-          <textarea id="noteInput" rows="2" placeholder="可簡述本週行動重點或遇到的問題"></textarea>
-          <p class="hint">※ 同一組別、姓名與期別重複送出時，系統會自動覆蓋更新。</p>
-        </div>
-
-        <button type="submit" id="submitBtn" class="btn" disabled>送出回報</button>
-        <div id="statusBox" class="status"></div>
-      </form>
-    </div>
-
-    <div id="historyCard" class="history-card">
-      <h2>個人已回報紀錄</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>期別</th>
-            <th>業績</th>
-            <th>推薦</th>
-            <th>更新時間</th>
-          </tr>
-        </thead>
-        <tbody id="historyBody"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <script>
-    // 請將下方網址替換成你的 Google Apps Script 網頁應用程式網址
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycby9jQTtztCL2sx4bX9Ecc0fueEzN80GbXmbWl2OYaOCrh8kDfh1im5uVgoRYU4zLS5NMQ/exec
-<html lang="zh-Hant">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BTC-1 群英總部｜業績與推薦人數回報</title>
-  <style>
-    :root {
-      --primary: #2e7d32;
-      --primary-light: #92d050;
-      --primary-dark: #1b5e20;
-      --bg: #f4f7f5;
-      --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --danger: #dc2626;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 16px;
-      min-height: 100vh;
-    }
-
-    .container {
-      max-width: 480px;
-      margin: 0 auto;
-    }
-
-    .header {
-      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
-      color: #fff;
-      padding: 20px;
-      border-radius: 16px 16px 0 0;
-      text-align: center;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    }
-
-    .header h1 {
-      font-size: 1.25rem;
-      margin-bottom: 4px;
-    }
-
-    .header p {
-      font-size: 0.875rem;
-      opacity: 0.9;
-    }
-
-    .card {
-      background: var(--card);
-      padding: 24px 20px;
-      border-radius: 0 0 16px 16px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
-      margin-bottom: 16px;
-    }
-
-    .form-group {
-      margin-bottom: 18px;
-    }
-
-    label {
-      display: block;
-      font-size: 0.9rem;
-      font-weight: 700;
-      margin-bottom: 6px;
-      color: var(--text);
-    }
-
-    select, input, textarea {
-      width: 100%;
-      padding: 12px 14px;
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      font-size: 1rem;
-      font-family: inherit;
-      background: #fff;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-
-    select:focus, input:focus, textarea:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.15);
-    }
-
-    select:disabled, input:disabled {
-      background: #f3f4f6;
-      color: #9ca3af;
-      cursor: not-allowed;
-    }
-
-    .row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .btn {
-      width: 100%;
-      padding: 14px;
-      border: none;
-      border-radius: 10px;
-      font-size: 1.05rem;
-      font-weight: 700;
-      cursor: pointer;
-      background: var(--primary);
-      color: #fff;
-      transition: background 0.2s, transform 0.1s;
-    }
-
-    .btn:hover:not(:disabled) {
-      background: var(--primary-dark);
-    }
-
-    .btn:active:not(:disabled) {
-      transform: scale(0.99);
-    }
-
-    .btn:disabled {
-      background: #9ca3af;
-      cursor: not-allowed;
-    }
-
-    .status {
-      margin-top: 14px;
-      padding: 12px;
-      border-radius: 10px;
-      font-size: 0.92rem;
-      text-align: center;
-      display: none;
-    }
-
-    .status.success {
-      display: block;
-      background: #ecfdf5;
-      color: #065f46;
-      border: 1px solid #a7f3d0;
-    }
-
-    .status.error {
-      display: block;
-      background: #fef2f2;
-      color: var(--danger);
-      border: 1px solid #fecaca;
-    }
-
-    .status.loading {
-      display: block;
-      background: #eff6ff;
-      color: #1e40af;
-      border: 1px solid #bfdbfe;
-    }
-
-    .history-card {
-      background: var(--card);
-      padding: 18px 20px;
-      border-radius: 16px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
-      display: none;
-    }
-
-    .history-card h2 {
-      font-size: 1rem;
-      margin-bottom: 10px;
-      color: var(--primary-dark);
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-    }
-
-    th, td {
-      padding: 8px 6px;
-      text-align: center;
-      border-bottom: 1px solid var(--border);
-    }
-
-    th {
-      background: #f0fdf4;
-      font-weight: 700;
-    }
-
-    .hint {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 4px;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      <h1>BTC-1 群英總部回報系統</h1>
-      <p>期間業績與推薦人數（2026/12/27 ～ 2027/3/20）</p>
-    </div>
-
-    <div class="card">
-      <form id="reportForm">
-        <div class="form-group">
-          <label for="groupSelect">1. 選擇組別</label>
-          <select id="groupSelect" required disabled>
-            <option value="">載入名單中...</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="nameSelect">2. 選擇姓名</label>
-          <select id="nameSelect" required disabled>
-            <option value="">請先選擇組別</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="periodSelect">3. 回報期間</label>
-          <select id="periodSelect" required disabled>
-            <option value="">載入期別中...</option>
-          </select>
-        </div>
-
-        <div class="row-2">
-          <div class="form-group">
-            <label for="salesInput">4. 期間業績</label>
-            <input type="number" id="salesInput" min="0" step="1" placeholder="例如 30000" required />
-          </div>
-          <div class="form-group">
-            <label for="recruitsInput">5. 推薦人數</label>
-            <input type="number" id="recruitsInput" min="0" step="1" placeholder="例如 2" required />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="noteInput">備註（選填）</label>
-          <textarea id="noteInput" rows="2" placeholder="可簡述本週行動重點或遇到的問題"></textarea>
-          <p class="hint">※ 同一組別、姓名與期別重複送出時，系統會自動覆蓋更新。</p>
-        </div>
-
-        <button type="submit" id="submitBtn" class="btn" disabled>送出回報</button>
-        <div id="statusBox" class="status"></div>
-      </form>
-    </div>
-
-    <div id="historyCard" class="history-card">
-      <h2>個人已回報紀錄</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>期別</th>
-            <th>業績</th>
-            <th>推薦</th>
-            <th>更新時間</th>
-          </tr>
-        </thead>
-        <tbody id="historyBody"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <script>
-    // 請將下方網址替換成你的 Google Apps Script 網頁應用程式網址
-    const GAS_URL = '<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
@@ -987,195 +747,410 @@
     initData();
   </script>
 </body>
-</html>';
+</html>
+四、 功能亮點
+自動連動分組名單：直接讀取試算表 分組名單 的 B2:F2 與 B6:F11，日後只要在試算表增減學員，前端就會即時同步，不用重改程式碼。
 
-    let rosterGroups = {};
-    let currentRecords = [];
+防重複覆蓋與自動帶入：同一組別、姓名與期別重複送出會自動更新原本那一列，不會產生重複紀錄；選擇姓名後也會顯示個人歷史回報表，並自動帶入該期別已填數字。
 
-    const groupSelect = document.getElementById('groupSelect');
-    const nameSelect = document.getElementById('nameSelect');
-    const periodSelect = document.getElementById('periodSelect');
-    const salesInput = document.getElementById('salesInput');
-    const recruitsInput = document.getElementById('recruitsInput');
-    const noteInput = document.getElementById('noteInput');
-    const submitBtn = document.getElementById('submitBtn');
-    const statusBox = document.getElementById('statusBox');
-    const historyCard = document.getElementById('historyCard');
-    const historyBody = document.getElementById('historyBody');
+避開 CORS 問題：前端 POST 採用 text/plain;charset=utf-8，確保 Netlify 與 Apps Script 跨網域傳輸順暢。
 
-    function showStatus(msg, type) {
-      statusBox.textContent = msg;
-      statusBox.className = 'status ' + type;
+後端數據會送到哪裡？
+
+後端數據會直接送到同一個 Google 試算表 2026/12/27整天BTC-1 群英總部分組名單 裡面，系統會自動建立一個新的工作表分頁叫做 回報紀錄，並把每筆資料寫在裡面。
+
+資料流向與儲存方式
+前端（GitHub / Netlify）：組員在網頁按下「送出回報」後，會透過 fetch 將資料傳送到你部署好的 Google Apps Script 網址（GAS_URL）。
+
+後端（Apps Script Code.gs）：收到資料後，程式會呼叫 getOrCreateReportSheet()，檢查試算表裡有沒有 回報紀錄 這個分頁：
+
+第一次有人送出時：會自動新增 回報紀錄 工作表，並在第一列建立標題欄。
+
+後續送出時：
+
+如果是該位組員在該期別第一次填寫，會直接新增到最下面一列。
+
+如果是同一組別 + 同一姓名 + 同一期別重複送出，會直接覆蓋更新原本那一列的數據與更新時間，不會產生重複列。
+
+回報紀錄 工作表的欄位結構
+A欄	B欄	C欄	D欄	E欄	F欄	G欄
+更新時間	組別	姓名	期別	期間業績	推薦人數	備註
+(原本的 分組名單 工作表完全不會被修改，只會用來讀取組別與姓名選單。)
+
+如果你想把回報數據另外獨立存到另一個新的試算表（避免跟分組名單放在一起），或想在同一個試算表裡再幫你加一個各組業績與推薦人數的自動加總排行榜分頁，隨時告訴我！
+
+卡住
+
+畫面卡在「載入名單中…」與「載入期別中…」，代表前端網頁（index.html）在呼叫 GAS_URL 時沒有順利拿到正常的 JSON 回應。最常見有 3 個原因，照以下順序排查最快：
+
+1
+檢查 index.html 的 GAS_URL 是否已替換
+約 1 分鐘
+打開 index.html，確認 const GAS_URL = '...' 已經貼上你部署後的完整 /exec 網址，而不是原本的placeholder 文字，且前後沒有多餘空白或引號漏掉。
+Verification: 網址開頭為 [https://script.google.com/macros/s/](https://script.google.com/macros/s/) 且結尾為 /exec。
+
+2
+確認 Apps Script 部署權限與版本
+約 2 分鐘
+回到 Google 試算表的 「擴充功能」→「Apps Script」，點右上角 「部署」→「管理部署作業」，確認「誰可以存取」設為 「所有人」；若曾修改過 Code.gs，請點編輯（鉛筆圖示）將版本選為 「建立新版本」 後再點「部署」。
+Verification: 「管理部署作業」顯示最新版本已套用，且存取權限為「所有人」。
+
+3
+直接用瀏覽器測試 GAS_URL 與檢視 Console 錯誤
+約 2 分鐘
+直接把你的 GAS_URL 貼到瀏覽器網址列開啟，看看是否出現 {"status":"ok","periods":[...],"groups":{...}}；若跳出 Google 登入頁或錯誤訊息，代表權限或 Code.gs 執行有問題。
+
+回到回報網頁按 F12（或右鍵「檢查」）切到 Console（主控台），查看是否有紅色錯誤（如 Failed to fetch、CORS 或 Unexpected token）。
+Verification: 瀏覽器直接開 GAS_URL 能看到 status: "ok" 的 JSON 文字，且網頁 Console 無紅字錯誤。
+
+如果你測試後看到特定的錯誤訊息（例如 Failed to fetch、權限提示或 找不到工作表：分組名單），把錯誤文字貼給我，我直接幫你定位修正。
+
+Want me to update index.html to display exact error details on screen?
+
+是
+const GAS_URL = '...' 已經貼上你
+
+有幾個地方需要代換
+
+在 index.html 中，只有 1 個地方需要代換成你的 Google Apps Script 網址（GAS_URL），其他兩處呼叫 GAS_URL 的地方都是自動引用這個變數，不需要手動改。
+
+唯一需要代換的位置
+在 index.html 的 <script> 區塊最上方，找到這一行：
+
+JavaScript
+const GAS_URL = 'https://script.google.com/macros/s/請貼上你的部署ID/exec';
+把它改成你部署 Apps Script 後取得的完整網址，例如：
+
+JavaScript
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbx.../exec';
+後續兩處不需要改（會自動跟著用 GAS_URL）
+載入名單與期別時：const res = await fetch(GAS_URL);
+
+查詢個人紀錄與送出表單時：const url = ${GAS_URL}?action=history...`` 與 fetch(GAS_URL, ...)
+
+代換後的小提醒
+務必存檔並推上 GitHub / 重新部署 Netlify：只改本機或網頁編輯器沒儲存、或 Netlify 還在跑舊版建置時，畫面仍會卡住。
+
+確認 GAS_URL 結尾是 /exec：不要貼到 /dev（測試網址）或 Apps Script 編輯器網址（/edit）。
+
+Want me to help debug why loading is still stuck after replacing GAS_URL?
+
+是
+找到了卡住的原因！你的 index.html 在貼上 GAS_URL 時不小心重複貼入了整段 HTML 程式碼，而且第一行 const GAS_URL = '...' 缺少結尾的 '; 引號，導致 JavaScript 語法錯誤（SyntaxError），整段 <script> 無法執行，所以下拉選單一直停留在「載入名單中…」與「載入期別中…」。   
+{0C54AB7B-65A9-40E4-AC7D-2AD5CECB6EEA}.png
++ 1
+
+我已經幫你把這份 index.html 清理乾淨，保留你填入的 [https://script.google.com/macros/s/AKfycby9jQTtztCL2sx4bX9Ecc0fueEzN80GbXmbWl2OYaOCrh8kDfh1im5uVgoRYU4zLS5NMQ/exec](https://script.google.com/macros/s/AKfycby9jQTtztCL2sx4bX9Ecc0fueEzN80GbXmbWl2OYaOCrh8kDfh1im5uVgoRYU4zLS5NMQ/exec) 網址，並修正為單一完整的 HTML 檔案。   
+index.html
+
+「HTML」圖示
+index
+ HTML 
+接下來的更新步驟
+1
+替換並儲存 index.html
+約 1 分鐘
+下載或複製上方已修復的 index.html，覆蓋原本 GitHub 專案中的 index.html 並提交（Commit）儲存。
+Verification: 檔案內容只有一組 <!DOCTYPE html> 到 </html>，且 GAS_URL 結尾有 ';。
+
+2
+等待 Netlify 自動重新部署
+約 1～2 分鐘
+到 Netlify 專案面板確認最新部署狀態顯示為 Published，再重新整理回報網頁（建議按 Ctrl + F5 強制重新載入以清除舊快取）。
+Verification: 網頁不再卡在「載入名單中…」，「1. 選擇組別」可正常點開「第1組」到「第5組」。
+
+3
+若仍卡住，檢查 Apps Script 網頁應用程式權限
+約 1 分鐘
+若 index.html 已正確但仍無法載入，回到 Google 試算表的 「擴充功能」→「Apps Script」→「部署」→「管理部署作業」，確認「執行身分」為你的帳號、「誰可以存取」為 「所有人」，且版本已部署為最新版本。
+Verification: 直接在瀏覽器開啟 GAS_URL 能看到正常的 JSON 資料，而非 Google 登入畫面。
+
+Want me to add a live group leaderboard tab to the sheet?
+
+是
+
+
+
+
+
+
+Gemini 是 AI，有時可能會出錯。
+
+正在分析
+
+
+🍌
+
+↖
+×
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BTC-1 群英總部｜業績與推薦人數回報</title>
+  <style>
+    :root {
+      --primary: #2e7d32;
+      --primary-light: #92d050;
+      --primary-dark: #1b5e20;
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --danger: #dc2626;
     }
 
-    async function initData() {
-      try {
-        showStatus('正在同步最新分組名單...', 'loading');
-        const res = await fetch(GAS_URL);
-        const data = await res.json();
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-        if (data.status !== 'ok') {
-          throw new Error(data.message || '讀取失敗');
-        }
-
-        rosterGroups = data.groups || {};
-
-        // 填入組別
-        groupSelect.innerHTML = '<option value="">-- 請選擇組別 --</option>';
-        Object.keys(rosterGroups).forEach(g => {
-          const opt = document.createElement('option');
-          opt.value = g;
-          opt.textContent = g;
-          groupSelect.appendChild(opt);
-        });
-        groupSelect.disabled = false;
-
-        // 填入期別
-        periodSelect.innerHTML = '';
-        (data.periods || []).forEach(p => {
-          const opt = document.createElement('option');
-          opt.value = p;
-          opt.textContent = p;
-          periodSelect.appendChild(opt);
-        });
-        periodSelect.disabled = false;
-
-        submitBtn.disabled = false;
-        statusBox.style.display = 'none';
-      } catch (err) {
-        showStatus('名單載入失敗，請確認 GAS_URL 是否正確：' + err.message, 'error');
-      }
+    body {
+      font-family: "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+      min-height: 100vh;
     }
 
-    // 選擇組別後更新姓名選單
-    groupSelect.addEventListener('change', () => {
-      const selectedGroup = groupSelect.value;
-      historyCard.style.display = 'none';
-      currentRecords = [];
-
-      if (!selectedGroup || !rosterGroups[selectedGroup]) {
-        nameSelect.innerHTML = '<option value="">請先選擇組別</option>';
-        nameSelect.disabled = true;
-        return;
-      }
-
-      nameSelect.innerHTML = '<option value="">-- 請選擇姓名 --</option>';
-      rosterGroups[selectedGroup].forEach(member => {
-        const opt = document.createElement('option');
-        opt.value = member.name;
-        opt.textContent = `${member.name} (${member.role})`;
-        nameSelect.appendChild(opt);
-      });
-      nameSelect.disabled = false;
-    });
-
-    // 選擇姓名後自動查詢該員既有回報紀錄
-    nameSelect.addEventListener('change', () => {
-      loadHistory();
-    });
-
-    // 切換期別時，若該期別已有紀錄則自動帶入方便修改
-    periodSelect.addEventListener('change', () => {
-      fillExistingPeriod();
-    });
-
-    function fillExistingPeriod() {
-      const p = periodSelect.value;
-      const found = currentRecords.find(r => r.period === p);
-      if (found) {
-        salesInput.value = found.sales;
-        recruitsInput.value = found.recruits;
-        noteInput.value = found.note;
-      } else {
-        salesInput.value = '';
-        recruitsInput.value = '';
-        noteInput.value = '';
-      }
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
     }
 
-    async function loadHistory() {
-      const group = groupSelect.value;
-      const name = nameSelect.value;
-      if (!group || !name) {
-        historyCard.style.display = 'none';
-        return;
-      }
-
-      try {
-        const url = `${GAS_URL}?action=history&group=${encodeURIComponent(group)}&name=${encodeURIComponent(name)}`;
-        const res = await fetch(url);
-        const data = await res.json();
-        if (data.status === 'ok') {
-          currentRecords = data.records || [];
-          renderHistory();
-          fillExistingPeriod();
-        }
-      } catch (e) {
-        // 紀錄讀取失敗不影響主要填寫功能
-      }
+    .header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      padding: 20px;
+      border-radius: 16px 16px 0 0;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
     }
 
-    function renderHistory() {
-      if (currentRecords.length === 0) {
-        historyCard.style.display = 'none';
-        return;
-      }
-      historyBody.innerHTML = '';
-      currentRecords.forEach(r => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td>${r.period}</td>
-          <td>${Number(r.sales).toLocaleString()}</td>
-          <td>${r.recruits}</td>
-          <td>${r.timestamp.split(' ')[0]}</td>
-        `;
-        historyBody.appendChild(tr);
-      });
-      historyCard.style.display = 'block';
+    .header h1 {
+      font-size: 1.25rem;
+      margin-bottom: 4px;
     }
 
-    // 送出表單
-    document.getElementById('reportForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
+    .header p {
+      font-size: 0.875rem;
+      opacity: 0.9;
+    }
 
-      const payload = {
-        group: groupSelect.value,
-        name: nameSelect.value,
-        period: periodSelect.value,
-        sales: Number(salesInput.value),
-        recruits: Number(recruitsInput.value),
-        note: noteInput.value.trim()
-      };
+    .card {
+      background: var(--card);
+      padding: 24px 20px;
+      border-radius: 0 0 16px 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+      margin-bottom: 16px;
+    }
 
-      submitBtn.disabled = true;
-      showStatus('資料傳送中...', 'loading');
+    .form-group {
+      margin-bottom: 18px;
+    }
 
-      try {
-        // 使用 text/plain 避免 Netlify 跨網域預檢 (CORS OPTIONS) 被 Apps Script 擋下
-        const res = await fetch(GAS_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
 
-        if (data.status === 'ok') {
-          showStatus(data.message, 'success');
-          await loadHistory();
-        } else {
-          showStatus('送出失敗：' + (data.message || '未知錯誤'), 'error');
-        }
-      } catch (err) {
-        showStatus('連線失敗，請稍後再試：' + err.message, 'error');
-      } finally {
-        submitBtn.disabled = false;
-      }
-    });
+    select, input, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: inherit;
+      background: #fff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
 
-    initData();
-  </script>
-</body>
-</html>';
+    select:focus, input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.15);
+    }
+
+    select:disabled, input:disabled {
+      background: #f3f4f6;
+      color: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--primary-dark);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .btn:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      text-align: center;
+      display: none;
+    }
+
+    .status.success {
+      display: block;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .status.error {
+      display: block;
+      background: #fef2f2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .status.loading {
+      display: block;
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+    }
+
+    .history-card {
+      background: var(--card);
+      padding: 18px 20px;
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+      display: none;
+    }
+
+    .history-card h2 {
+      font-size: 1rem;
+      margin-bottom: 10px;
+      color: var(--primary-dark);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 8px 6px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: #f0fdf4;
+      font-weight: 700;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>BTC-1 群英總部回報系統</h1>
+      <p>期間業績與推薦人數（2026/12/27 ～ 2027/3/20）</p>
+    </div>
+
+    <div class="card">
+      <form id="reportForm">
+        <div class="form-group">
+          <label for="groupSelect">1. 選擇組別</label>
+          <select id="groupSelect" required disabled>
+            <option value="">載入名單中...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="nameSelect">2. 選擇姓名</label>
+          <select id="nameSelect" required disabled>
+            <option value="">請先選擇組別</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="periodSelect">3. 回報期間</label>
+          <select id="periodSelect" required disabled>
+            <option value="">載入期別中...</option>
+          </select>
+        </div>
+
+        <div class="row-2">
+          <div class="form-group">
+            <label for="salesInput">4. 期間業績</label>
+            <input type="number" id="salesInput" min="0" step="1" placeholder="例如 30000" required />
+          </div>
+          <div class="form-group">
+            <label for="recruitsInput">5. 推薦人數</label>
+            <input type="number" id="recruitsInput" min="0" step="1" placeholder="例如 2" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="noteInput">備註（選填）</label>
+          <textarea id="noteInput" rows="2" placeholder="可簡述本週行動重點或遇到的問題"></textarea>
+          <p class="hint">※ 同一組別、姓名與期別重複送出時，系統會自動覆蓋更新。</p>
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn" disabled>送出回報</button>
+        <div id="statusBox" class="status"></div>
+      </form>
+    </div>
+
+    <div id="historyCard" class="history-card">
+      <h2>個人已回報紀錄</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>期別</th>
+            <th>業績</th>
+            <th>推薦</th>
+            <th>更新時間</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // 請將下方網址替換成你的 Google Apps Script 網頁應用程式網址
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycby9jQTtztCL2sx4bX9Ecc0fueEzN80GbXmbWl2OYaOCrh8kDfh1im5uVgoRYU4zLS5NMQ/exec';
 
     let rosterGroups = {};
     let currentRecords = [];
@@ -1364,3 +1339,5 @@
   </script>
 </body>
 </html>
+index.html
+目前顯示的是「index.html」。
