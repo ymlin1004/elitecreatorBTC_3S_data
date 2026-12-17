@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BTC-1 群英總部｜業績與推薦人數回報</title>
+  <style>
+    :root {
+      --primary: #2e7d32;
+      --primary-light: #92d050;
+      --primary-dark: #1b5e20;
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      padding: 20px;
+      border-radius: 16px 16px 0 0;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .header h1 {
+      font-size: 1.25rem;
+      margin-bottom: 4px;
+    }
+
+    .header p {
+      font-size: 0.875rem;
+      opacity: 0.9;
+    }
+
+    .card {
+      background: var(--card);
+      padding: 24px 20px;
+      border-radius: 0 0 16px 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    select, input, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: inherit;
+      background: #fff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.15);
+    }
+
+    select:disabled, input:disabled {
+      background: #f3f4f6;
+      color: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--primary-dark);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .btn:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      text-align: center;
+      display: none;
+    }
+
+    .status.success {
+      display: block;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .status.error {
+      display: block;
+      background: #fef2f2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .status.loading {
+      display: block;
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+    }
+
+    .history-card {
+      background: var(--card);
+      padding: 18px 20px;
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+      display: none;
+    }
+
+    .history-card h2 {
+      font-size: 1rem;
+      margin-bottom: 10px;
+      color: var(--primary-dark);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 8px 6px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: #f0fdf4;
+      font-weight: 700;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>BTC-1 群英總部回報系統</h1>
+      <p>期間業績與推薦人數（2026/12/27 ～ 2027/3/20）</p>
+    </div>
+
+    <div class="card">
+      <form id="reportForm">
+        <div class="form-group">
+          <label for="groupSelect">1. 選擇組別</label>
+          <select id="groupSelect" required disabled>
+            <option value="">載入名單中...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="nameSelect">2. 選擇姓名</label>
+          <select id="nameSelect" required disabled>
+            <option value="">請先選擇組別</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="periodSelect">3. 回報期間</label>
+          <select id="periodSelect" required disabled>
+            <option value="">載入期別中...</option>
+          </select>
+        </div>
+
+        <div class="row-2">
+          <div class="form-group">
+            <label for="salesInput">4. 期間業績</label>
+            <input type="number" id="salesInput" min="0" step="1" placeholder="例如 30000" required />
+          </div>
+          <div class="form-group">
+            <label for="recruitsInput">5. 推薦人數</label>
+            <input type="number" id="recruitsInput" min="0" step="1" placeholder="例如 2" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="noteInput">備註（選填）</label>
+          <textarea id="noteInput" rows="2" placeholder="可簡述本週行動重點或遇到的問題"></textarea>
+          <p class="hint">※ 同一組別、姓名與期別重複送出時，系統會自動覆蓋更新。</p>
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn" disabled>送出回報</button>
+        <div id="statusBox" class="status"></div>
+      </form>
+    </div>
+
+    <div id="historyCard" class="history-card">
+      <h2>個人已回報紀錄</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>期別</th>
+            <th>業績</th>
+            <th>推薦</th>
+            <th>更新時間</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // 請將下方網址替換成你的 Google Apps Script 網頁應用程式網址
+    const GAS_URL = 'https://script.google.com/macros/s/請貼上你的部署ID/exec';
+
+    let rosterGroups = {};
+    let currentRecords = [];
+
+    const groupSelect = document.getElementById('groupSelect');
+    const nameSelect = document.getElementById('nameSelect');
+    const periodSelect = document.getElementById('periodSelect');
+    const salesInput = document.getElementById('salesInput');
+    const recruitsInput = document.getElementById('recruitsInput');
+    const noteInput = document.getElementById('noteInput');
+    const submitBtn = document.getElementById('submitBtn');
+    const statusBox = document.getElementById('statusBox');
+    const historyCard = document.getElementById('historyCard');
+    const historyBody = document.getElementById('historyBody');
+
+    function showStatus(msg, type) {
+      statusBox.textContent = msg;
+      statusBox.className = 'status ' + type;
+    }
+
+    async function initData() {
+      try {
+        showStatus('正在同步最新分組名單...', 'loading');
+        const res = await fetch(GAS_URL);
+        const data = await res.json();
+
+        if (data.status !== 'ok') {
+          throw new Error(data.message || '讀取失敗');
+        }
+
+        rosterGroups = data.groups || {};
+
+        // 填入組別
+        groupSelect.innerHTML = '<option value="">-- 請選擇組別 --</option>';
+        Object.keys(rosterGroups).forEach(g => {
+          const opt = document.createElement('option');
+          opt.value = g;
+          opt.textContent = g;
+          groupSelect.appendChild(opt);
+        });
+        groupSelect.disabled = false;
+
+        // 填入期別
+        periodSelect.innerHTML = '';
+        (data.periods || []).forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p;
+          opt.textContent = p;
+          periodSelect.appendChild(opt);
+        });
+        periodSelect.disabled = false;
+
+        submitBtn.disabled = false;
+        statusBox.style.display = 'none';
+      } catch (err) {
+        showStatus('名單載入失敗，請確認 GAS_URL 是否正確：' + err.message, 'error');
+      }
+    }
+
+    // 選擇組別後更新姓名選單
+    groupSelect.addEventListener('change', () => {
+      const selectedGroup = groupSelect.value;
+      historyCard.style.display = 'none';
+      currentRecords = [];
+
+      if (!selectedGroup || !rosterGroups[selectedGroup]) {
+        nameSelect.innerHTML = '<option value="">請先選擇組別</option>';
+        nameSelect.disabled = true;
+        return;
+      }
+
+      nameSelect.innerHTML = '<option value="">-- 請選擇姓名 --</option>';
+      rosterGroups[selectedGroup].forEach(member => {
+        const opt = document.createElement('option');
+        opt.value = member.name;
+        opt.textContent = `${member.name} (${member.role})`;
+        nameSelect.appendChild(opt);
+      });
+      nameSelect.disabled = false;
+    });
+
+    // 選擇姓名後自動查詢該員既有回報紀錄
+    nameSelect.addEventListener('change', () => {
+      loadHistory();
+    });
+
+    // 切換期別時，若該期別已有紀錄則自動帶入方便修改
+    periodSelect.addEventListener('change', () => {
+      fillExistingPeriod();
+    });
+
+    function fillExistingPeriod() {
+      const p = periodSelect.value;
+      const found = currentRecords.find(r => r.period === p);
+      if (found) {
+        salesInput.value = found.sales;
+        recruitsInput.value = found.recruits;
+        noteInput.value = found.note;
+      } else {
+        salesInput.value = '';
+        recruitsInput.value = '';
+        noteInput.value = '';
+      }
+    }
+
+    async function loadHistory() {
+      const group = groupSelect.value;
+      const name = nameSelect.value;
+      if (!group || !name) {
+        historyCard.style.display = 'none';
+        return;
+      }
+
+      try {
+        const url = `${GAS_URL}?action=history&group=${encodeURIComponent(group)}&name=${encodeURIComponent(name)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.status === 'ok') {
+          currentRecords = data.records || [];
+          renderHistory();
+          fillExistingPeriod();
+        }
+      } catch (e) {
+        // 紀錄讀取失敗不影響主要填寫功能
+      }
+    }
+
+    function renderHistory() {
+      if (currentRecords.length === 0) {
+        historyCard.style.display = 'none';
+        return;
+      }
+      historyBody.innerHTML = '';
+      currentRecords.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${r.period}</td>
+          <td>${Number(r.sales).toLocaleString()}</td>
+          <td>${r.recruits}</td>
+          <td>${r.timestamp.split(' ')[0]}</td>
+        `;
+        historyBody.appendChild(tr);
+      });
+      historyCard.style.display = 'block';
+    }
+
+    // 送出表單
+    document.getElementById('reportForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const payload = {
+        group: groupSelect.value,
+        name: nameSelect.value,
+        period: periodSelect.value,
+        sales: Number(salesInput.value),
+        recruits: Number(recruitsInput.value),
+        note: noteInput.value.trim()
+      };
+
+      submitBtn.disabled = true;
+      showStatus('資料傳送中...', 'loading');
+
+      try {
+        // 使用 text/plain 避免 Netlify 跨網域預檢 (CORS OPTIONS) 被 Apps Script 擋下
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (data.status === 'ok') {
+          showStatus(data.message, 'success');
+          await loadHistory();
+        } else {
+          showStatus('送出失敗：' + (data.message || '未知錯誤'), 'error');
+        }
+      } catch (err) {
+        showStatus('連線失敗，請稍後再試：' + err.message, 'error');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    initData();
+  </script>
+</body>
+</html>
