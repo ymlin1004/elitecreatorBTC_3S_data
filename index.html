@@ -337,7 +337,7 @@
       rosterGroups[selectedGroup].forEach(member => {
         const opt = document.createElement('option');
         opt.value = member.name;
-        opt.textContent = `${member.name} · ${member.role}`;
+        opt.textContent = member.name;
         nameSelect.appendChild(opt);
       });
       nameSelect.disabled = false;
