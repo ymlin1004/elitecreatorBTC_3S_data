@@ -306,15 +306,26 @@
         });
         groupSelect.disabled = false;
 
+        // 填入開放期別；若只開放 1 期則自動鎖定
+        const openPeriods = data.periods || [];
         periodSelect.innerHTML = '';
-        (data.periods || []).forEach(p => {
+
+        if (openPeriods.length === 0) {
+          periodSelect.innerHTML = '<option value="">目前無開放回報期間</option>';
+          periodSelect.disabled = true;
+          submitBtn.disabled = true;
+          showStatus('目前尚未開放任何回報期間，請等待管理者開啟。', 'error');
+          return;
+        }
+
+        openPeriods.forEach(p => {
           const opt = document.createElement('option');
           opt.value = p;
           opt.textContent = p;
           periodSelect.appendChild(opt);
         });
-        periodSelect.disabled = false;
 
+        periodSelect.disabled = (openPeriods.length === 1);
         submitBtn.disabled = false;
         statusBox.style.display = 'none';
       } catch (err) {
